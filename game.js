@@ -51,17 +51,16 @@ function bookFor(room, id) {
   const back = room.step ? room.step - (n % 2 ? 0 : 1) : 0;
   return room.books[(((me - back) % n) + n) % n];
 }
-// Follows the last page that's really there, so a skipped turn never breaks the chain.
-const taskFor = book => !book.pages.length ? 'word' : book.pages.at(-1).kind === 'draw' ? 'guess' : 'draw';
+// The turn decides the job, so everyone always draws together and then guesses together.
+const taskFor = room => !room.step ? 'word' : room.step % 2 ? 'draw' : 'guess';
+const wordsIn = book => book.pages.filter(p => p.text).at(-1);
 const working = room => room.phase === 'write' || room.phase === 'pass';
 const players = room => room.order.filter(id => room.players.some(p => p.id === id));
 
 function startStep(room) {
   room.sent = {};
-  const kinds = players(room).map(id => taskFor(bookFor(room, id)));
-  const time = kind => ({ word: room.opts.writing, draw: room.opts.drawing, guess: room.opts.guessing })[kind];
-  const times = [...new Set(kinds)].map(time);
-  room.deadline = times.some(t => !t) ? null : Date.now() + Math.max(...times) * 1000;
+  const time = { word: room.opts.writing, draw: room.opts.drawing, guess: room.opts.guessing }[taskFor(room)];
+  room.deadline = time ? Date.now() + time * 1000 : null;
 }
 
 function startRound(room) {
@@ -74,11 +73,13 @@ function startRound(room) {
 }
 
 function closeStep(room) {
-  const holding = room.order.map(id => [id, bookFor(room, id)]);
+  const holding = room.order.map(id => [id, bookFor(room, id)]), kind = taskFor(room);
   for (const [id, book] of holding) {
     const page = room.sent[id];
     if (page) book.pages.push({ id: newId().slice(0, 10), by: id, ...page });
-    else if (!room.step) book.pages.push({ id: newId().slice(0, 10), by: null, kind: 'word', text: idea() });
+    // Nothing on the page: the app picks a word, a blank drawing gets passed on, or the last words move along.
+    else if (kind === 'word') book.pages.push({ id: newId().slice(0, 10), by: null, kind, text: idea() });
+    else book.pages.push({ id: newId().slice(0, 10), by: id, kind, missed: true, ...(kind === 'guess' ? { text: wordsIn(book).text } : {}) });
   }
   room.sent = {};
   if (room.step < steps(room)) { room.step++; room.phase = 'pass'; startStep(room); }
@@ -147,7 +148,7 @@ const actions = {
     if (!working(room) || body.round !== room.round || body.step !== room.step) return;
     const book = bookFor(room, me.id);
     need(book, "You're in from the next round.");
-    const kind = taskFor(book);
+    const kind = taskFor(room);
     if (kind === 'draw') { need(isInk(body.ink), 'Draw something first.'); room.sent[me.id] = { kind, ink: body.ink }; }
     else { const text = tidy(body.text, LONGEST); need(text, kind === 'word' ? 'Write something first.' : 'Type your guess first.'); room.sent[me.id] = { kind, text }; }
     closeIfDone(room);
@@ -188,7 +189,7 @@ const actions = {
     // Skipping counts as done. Everyone else just sees that this person has voted.
     if (body.skip) { mine.skip = !mine.skip; mine.draw = null; return; }
     const page = room.books[room.at.book].pages.find(p => p.id === body.id);
-    need(page?.kind === 'draw', 'Pick a drawing.');
+    need(page?.kind === 'draw' && !page.missed, 'Pick a drawing.');
     need(page.by !== me.id, "You can't vote for your own.");
     mine.draw = mine.draw === page.id ? null : page.id; mine.skip = false;
   },
@@ -216,12 +217,17 @@ function votesTotal(room, id) { const votes = votesFor(room); return room.books.
 
 function view(room, me) {
   const over = room.phase === 'over', reveal = room.phase === 'reveal', inks = {}, scores = room.players.map(p => p.points + earned(room, p.id)), top = Math.max(...scores), won = room.opts.vote && top > 0;
-  const page = p => { if (p.ink) inks[p.id] = p.ink; return { id: p.id, kind: p.kind, by: p.by, name: p.by ? room.names[p.by] : null, text: p.text }; };
+  const page = p => { if (p.ink) inks[p.id] = p.ink; return { id: p.id, kind: p.kind, by: p.by, name: p.by ? room.names[p.by] : null, text: p.text, missed: !!p.missed }; };
   const show = (book, upTo) => ({ owner: book.owner, name: room.names[book.owner], pages: book.pages.slice(0, upTo).map(page) });
   let task = null;
   if (working(room)) {
     const book = bookFor(room, me.id);
-    if (book) task = { kind: taskFor(book), from: book.pages.length ? page(book.pages.at(-1)) : null, sent: !!room.sent[me.id] };
+    if (book) {
+      const kind = taskFor(room), last = book.pages.at(-1);
+      // A guess comes from the drawing just made, and a drawing from the last words. `from` is null for a blank page.
+      const from = kind === 'guess' ? (last?.kind === 'draw' && !last.missed ? last : null) : kind === 'draw' ? wordsIn(book) : null;
+      task = { kind, from: from ? page(from) : null, sent: !!room.sent[me.id] };
+    }
   }
   if (over && room.best) inks[room.best.id] = room.best.ink;
   const myVotes = reveal ? room.votes[room.at.book][me.id] : null;

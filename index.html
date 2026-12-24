@@ -79,6 +79,8 @@ h1{overflow-wrap:break-word}
 #bookList button{overflow-wrap:anywhere;line-height:1.2}
 .quick{display:flex;gap:6px;margin-top:6px}
 .quick button{min-height:44px;font-size:16px;padding:0}
+.quick [aria-pressed=true]{box-shadow:none}
+.timeLabel{font-weight:700;margin:16px 0 6px}
 @media(max-height:600px){#colors button,#sizes button{min-height:38px}.go{min-height:48px}}
 </style>
 </head>
@@ -227,15 +229,15 @@ h1{overflow-wrap:break-word}
 <dialog id="setup" aria-labelledby="setupTitle">
   <div class="bar"><button aria-label="Close without saving">✕</button><h1 id="setupTitle">Setup</h1></div>
   <form id="setupForm">
-    <label for="drawing">Seconds to draw</label>
-    <input id="drawing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
-    <div class="quick" data-for="drawing"><button type="button">60</button><button type="button">90</button><button type="button" data-value="">No limit</button></div>
-    <label for="guessing">Seconds to guess</label>
-    <input id="guessing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
-    <div class="quick" data-for="guessing"><button type="button">30</button><button type="button">45</button><button type="button" data-value="">No limit</button></div>
-    <label for="writing">Seconds to write a word</label>
-    <input id="writing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
-    <div class="quick" data-for="writing"><button type="button">30</button><button type="button">60</button><button type="button" data-value="">No limit</button></div>
+    <p class="timeLabel" id="drawingLabel">Seconds to draw</p>
+    <div class="quick" data-for="drawing" role="group" aria-labelledby="drawingLabel"><button type="button">60</button><button type="button">90</button><button type="button" data-value="">No limit</button><button type="button" data-custom="1">Custom</button></div>
+    <input id="drawing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="10 to 900 seconds" aria-label="Seconds to draw, custom" style="margin-top:6px">
+    <p class="timeLabel" id="guessingLabel">Seconds to guess</p>
+    <div class="quick" data-for="guessing" role="group" aria-labelledby="guessingLabel"><button type="button">30</button><button type="button">45</button><button type="button" data-value="">No limit</button><button type="button" data-custom="1">Custom</button></div>
+    <input id="guessing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="10 to 900 seconds" aria-label="Seconds to guess, custom" style="margin-top:6px">
+    <p class="timeLabel" id="writingLabel">Seconds to write a word</p>
+    <div class="quick" data-for="writing" role="group" aria-labelledby="writingLabel"><button type="button">30</button><button type="button">60</button><button type="button" data-value="">No limit</button><button type="button" data-custom="1">Custom</button></div>
+    <input id="writing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="10 to 900 seconds" aria-label="Seconds to write a word, custom" style="margin-top:6px">
     <label for="least">Minimum drawings per word</label>
     <select id="least"><option value="0">No minimum</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select>
     <label for="pages">Maximum drawings per word</label>

@@ -200,11 +200,11 @@ function drawWork(s) {
   }
   if (t.kind === 'word') ask.textContent = 'Write a word or phrase for people to draw.';
   else if (t.kind === 'draw') ask.replaceChildren(s.opts.erase === false ? 'No erasing, letters or numbers!' : 'Draw this. No letters or numbers!', el('b', t.from.text));
-  else ask.textContent = 'What is this? Write your best guess.';
+  else ask.textContent = t.from ? 'What is this? Write your best guess.' : 'Uh-oh, a blank page! Make up a guess.';
   $('colors').hidden = s.opts.colors === false;
   eraser.hidden = clear.hidden = s.opts.erase === false; $('sizes').classList.toggle('pens', s.opts.erase === false);
   $('look').hidden = t.kind !== 'guess'; $('idea').hidden = t.kind !== 'word';
-  if (t.kind === 'guess') drawInto($('look'), t.from.id, 'The drawing to guess');
+  if (t.kind === 'guess') drawInto($('look'), t.from?.id, t.from ? 'The drawing to guess' : 'A blank page');
   $('text').placeholder = t.kind === 'word' ? 'Word or phrase' : 'Your guess'; $('text').setAttribute('aria-label', $('text').placeholder);
 }
 
@@ -220,10 +220,10 @@ function drawStrip(box, s, book, pick) {
     const words = (label, text) => { const e = el('span', null, 'words'); e.append(el('small', label), el('b', text)); return e; };
     box.replaceChildren(...book.pages.flatMap((p, i) => {
       if (p.kind !== 'draw') return [];
-      const guess = book.pages[i + 1], votable = pick && p.by !== s.me, leaf = el(votable ? 'button' : 'div', null, 'leaf');
-      leaf.append(words('Prompt', book.pages[i - 1].text), el('small', `${by(s, p)} drew`), drawInto(el('span', null, 'paper'), p.id, `Drawing by ${by(s, p)}`), guess ? words(`${by(s, guess)} guessed`, guess.text) : words('No guess', ''));
+      const guess = book.pages[i + 1], votable = pick && p.by !== s.me && !p.missed, leaf = el(votable ? 'button' : 'div', null, 'leaf');
+      leaf.append(words('Prompt', book.pages[i - 1].text), el('small', p.missed ? `${by(s, p)} ran out of time` : `${by(s, p)} drew`), drawInto(el('span', null, 'paper'), p.id, `Drawing by ${by(s, p)}`), guess ? words(guess.missed ? `${by(s, guess)} ran out of time` : `${by(s, guess)} guessed`, guess.missed ? 'No guess' : guess.text) : words('No guess', ''));
       if (votable) { leaf.type = 'button'; leaf.dataset.vote = p.id; }
-      if (pick) leaf.append(el('span', votable ? '' : 'Your drawing', votable ? 'mark' : 'mark own'));
+      if (pick) leaf.append(el('span', votable ? '' : p.missed ? 'Blank page' : 'Your drawing', votable ? 'mark' : 'mark own'));
       return [leaf];
     }));
   }
@@ -243,10 +243,10 @@ function drawReveal(s) {
     drawStrip($('strip'), s, book, true);
   } else {
     const page = book.pages.at(-1), before = book.pages.at(-2), picture = page.kind === 'draw' ? page : before?.kind === 'draw' ? before : null;
-    $('caption').textContent = page.kind === 'draw' ? `${by(s, page)} drew “${before.text}”` : page.kind === 'word' ? owns(s, book) : `${by(s, picture)} drew this`;
+    $('caption').textContent = page.kind === 'draw' ? page.missed ? `${by(s, page)} ran out of time on “${before.text}”` : `${by(s, page)} drew “${before.text}”` : page.kind === 'word' ? owns(s, book) : picture.missed ? `${by(s, picture)} left a blank page` : `${by(s, picture)} drew this`;
     $('picture').hidden = !picture; if (picture) drawInto($('picture'), picture.id, `Drawing by ${by(s, picture)}`);
     $('said').hidden = page.kind === 'draw'; $('said').className = picture ? 'card' : 'card alone';
-    if (page.kind !== 'draw') $('said').replaceChildren(el('small', `${by(s, page)} ${page.kind === 'word' ? 'wrote' : 'guessed'}`), page.text);
+    if (page.kind !== 'draw') $('said').replaceChildren(el('small', page.missed ? `${by(s, page)} ran out of time, so this moved on` : `${by(s, page)} ${page.kind === 'word' ? 'wrote' : 'guessed'}`), page.text);
   }
   const canTurn = mine && !(at.last && s.host !== s.me);
   $('next').hidden = !canTurn; $('nextWait').hidden = canTurn;
@@ -309,6 +309,7 @@ function drawRules() {
     ['Pass', count % 2 ? 'sketchbooks move on before the first drawing.' : 'draw your own word first. Then the sketchbooks start moving.'],
     ['Draw', 'what you read. No letters or numbers!'],
     ['Guess', 'what you see. You only see the page before yours.'],
+    ['Out of time', 'your page moves on as it is, even if it\'s blank.'],
     ['Reveal', 'watch every sketchbook play back, page by page.'],
   ]);
   r.title('This game');
@@ -331,12 +332,28 @@ $('pages').onchange = $('least').onchange = aboutTurns;
 $('openSetup').onclick = () => {
   const o = state.opts;
   for (const k of ['drawing', 'guessing', 'writing']) $(k).value = o[k] || '';
-  $('pages').value = o.pages; $('least').value = o.least || 0; aboutTurns(); $('rounds').value = o.rounds; $('vote').checked = o.vote; $('erase').checked = o.erase !== false; $('manyColors').checked = o.colors !== false;
+  drawTimes(); $('pages').value = o.pages; $('least').value = o.least || 0; aboutTurns(); $('rounds').value = o.rounds; $('vote').checked = o.vote; $('erase').checked = o.erase !== false; $('manyColors').checked = o.colors !== false;
   openPanel('setup');
 };
-for (const box of document.querySelectorAll('.quick')) box.onclick = e => { const b = e.target.closest('button'); if (b) $(box.dataset.for).value = b.dataset.value ?? b.textContent; };
+// Each time has a few quick picks, and a box that opens for a custom number of seconds.
+function drawTimes(custom) {
+  for (const box of document.querySelectorAll('.quick')) {
+    const input = $(box.dataset.for), picks = [...box.children].filter(b => !b.dataset.custom), match = picks.find(b => (b.dataset.value ?? b.textContent) === input.value);
+    if (custom === undefined) box.dataset.open = match ? '' : 1; else if (custom.box === box) box.dataset.open = custom.on ? 1 : '';
+    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.custom ? !!box.dataset.open : !box.dataset.open && b === match);
+    input.hidden = !box.dataset.open;
+  }
+}
+for (const box of document.querySelectorAll('.quick')) box.onclick = e => {
+  const b = e.target.closest('button'), input = $(box.dataset.for);
+  if (!b) return;
+  if (!b.dataset.custom) input.value = b.dataset.value ?? b.textContent;
+  drawTimes({ box, on: !!b.dataset.custom });
+  if (b.dataset.custom) { input.focus(); input.select(); }
+};
 $('setupForm').onsubmit = e => {
   e.preventDefault();
+  for (const box of document.querySelectorAll('.quick')) if (box.dataset.open && !$(box.dataset.for).value.trim()) { $(box.dataset.for).focus(); return showError('Type your custom time, or tap No limit.'); }
   const n = id => $(id).value.trim() === '' ? 0 : /^\d+$/.test($(id).value.trim()) ? Number($(id).value) || -1 : NaN;
   if (act('setup', { drawing: n('drawing'), guessing: n('guessing'), writing: n('writing'), pages: Number($('pages').value), least: Number($('least').value), rounds: Number($('rounds').value), vote: $('vote').checked, erase: $('erase').checked, colors: $('manyColors').checked })) $('setup').close();
 };
