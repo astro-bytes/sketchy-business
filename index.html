@@ -35,14 +35,15 @@ h1{overflow-wrap:break-word}
 #clock.low{background:var(--gold);color:var(--ink);border-radius:12px;padding:6px 10px}
 .paper{background:#fff;border-radius:16px;overflow:hidden;aspect-ratio:1;width:min(100%,calc(100dvh - 268px));min-width:220px;margin:0 auto;display:block}
 #pad.paper{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.paper svg{display:block;width:100%;height:100%}
+.paper svg,.paper canvas{display:block;width:100%;height:100%}
 #look{width:min(100%,calc(100dvh - 300px))}
 #colors,#sizes{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
-#sizes{grid-template-columns:repeat(3,1fr) 1.4fr 1.4fr}
+#sizes{grid-template-columns:repeat(4,1fr) 1.4fr 1.4fr}
 #colors button,#sizes button{min-height:44px;padding:0;border-radius:12px;font-size:16px}
 #colors button{border:3px solid var(--main);outline:2px solid transparent;outline-offset:-2px}
 #colors button[aria-pressed=true]{box-shadow:none;outline:3px solid #fff;outline-offset:-1px}
-#sizes.pens{grid-template-columns:repeat(3,1fr)}
+#sizes.pens{grid-template-columns:repeat(4,1fr)}
+#sizes svg{display:block;margin:auto}
 #sizes i{display:inline-block;border-radius:50%;background:currentColor;vertical-align:middle}
 #sizes [aria-pressed=true]{box-shadow:none}
 .go{margin-top:8px;font-size:20px;min-height:54px;border-radius:18px}
@@ -64,6 +65,8 @@ h1{overflow-wrap:break-word}
 /* Line up the drawings in a row, even when one prompt is longer. */
 @supports(grid-template-rows:subgrid){.leaf{display:grid;grid-template-rows:subgrid;grid-row:span 5;row-gap:3px;align-items:start}#albumStrip .leaf{grid-row:span 4}.leaf .mark{align-self:end}}
 .leaf .mark{font-size:16px;font-weight:800;margin-top:auto;padding:7px 4px;border-radius:8px;background:var(--gold)}
+#skipVote{background:var(--deep);color:#fff;min-height:48px}
+#skipVote[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:none}
 .leaf .own{background:none;font-size:14px;font-weight:600}
 .leaf[aria-pressed=true]{background:var(--gold);box-shadow:none}
 .leaf[aria-pressed=true] .mark{background:var(--ink);color:#fff}
@@ -156,6 +159,7 @@ h1{overflow-wrap:break-word}
       <div id="picture" class="paper"></div>
       <div id="said" class="card"></div>
       <div id="strip" class="strip"></div>
+      <button id="skipVote" type="button"></button>
       <button id="next" class="gold go"></button>
       <p id="nextWait" style="text-align:center;margin:8px 0 0;color:var(--soft)"></p>
     </div>
@@ -209,7 +213,7 @@ h1{overflow-wrap:break-word}
   <h2>Playing</h2>
   <ol>
     <li>Write a word or phrase in your sketchbook.</li>
-    <li>Sketchbooks move to the next person after each turn. If you see words, draw them. If you see a drawing, guess what it is.</li>
+    <li>Sketchbooks move to the next person after each turn. If you see words, draw them. If you see a drawing, guess what it is. The paint bucket fills an area with one tap.</li>
     <li>Tap <b>Done</b> when you finish. If time runs out, your page goes in as it is.</li>
     <li>No letters or numbers in drawings!</li>
     <li>Watch each sketchbook play back, then vote for the best drawing if voting is on.</li>

@@ -1,7 +1,7 @@
 // Sketchy Business's own screens. The connections and common screens are in core.js, and the rules are in game.js.
 "use strict";
 const COLORS = [['Black', '#1b2027'], ['Red', '#e5342f'], ['Orange', '#ff8a1f'], ['Yellow', '#ffcf24'], ['Green', '#2c9c4b'], ['Blue', '#2273e6'], ['Purple', '#8a3fd1'], ['Brown', '#8b5a32'], ['Eraser', '#ffffff']];
-const ERASER = 8, SIZES = [8, 18, 40, 70];
+const ERASER = 8, BUCKET = 4, SIZES = [8, 18, 40, 70];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const time = n => n ? `${n} seconds` : 'no limit';
 const APP = {
@@ -31,11 +31,48 @@ function pathOf(points) {
   for (let i = 1; i < points.length - 1; i++) { const [x, y] = points[i], [nx, ny] = points[i + 1]; d += `Q${f(x)} ${f(y)} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`; }
   return d + `L${f(points.at(-1)[0])} ${f(points.at(-1)[1])}`;
 }
+// The paint bucket: floods everything close to the color that was tapped, then spreads one more
+// pixel so no pale edge is left beside the lines.
+function flood(ctx, s) {
+  const W = 1000, image = ctx.getImageData(0, 0, W, W), px = image.data, [x0, y0] = s.points[0].map(v => Math.max(0, Math.min(W - 1, Math.round(v))));
+  const start = (y0 * W + x0) * 4, r = px[start], g = px[start + 1], b = px[start + 2], paint = [1, 3, 5].map(i => parseInt(COLORS[s.color][1].slice(i, i + 2), 16));
+  const mask = new Uint8Array(W * W), near = i => { const k = i * 4; return !mask[i] && Math.abs(px[k] - r) < 60 && Math.abs(px[k + 1] - g) < 60 && Math.abs(px[k + 2] - b) < 60; };
+  const stack = [y0 * W + x0];
+  while (stack.length) {
+    let i = stack.pop();
+    if (!near(i)) continue;
+    const row = i - i % W, end = row + W;
+    while (i > row && near(i - 1)) i--;
+    for (let up = false, down = false; i < end && near(i); i++) {
+      mask[i] = 1;
+      const a = i >= W && near(i - W), c = i < W * (W - 1) && near(i + W);
+      if (a && !up) stack.push(i - W);
+      if (c && !down) stack.push(i + W);
+      up = a; down = c;
+    }
+  }
+  for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i++) {
+    if (mask[i] || (x && mask[i - 1]) || (x < W - 1 && mask[i + 1]) || (y && mask[i - W]) || (y < W - 1 && mask[i + W])) { const k = i * 4; px[k] = paint[0]; px[k + 1] = paint[1]; px[k + 2] = paint[2]; px[k + 3] = 255; }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+const stamp = (ctx, s) => {
+  if (s.size === BUCKET) return flood(ctx, s);
+  ctx.strokeStyle = COLORS[s.color][1]; ctx.lineWidth = SIZES[s.size]; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(new Path2D(pathOf(s.points)));
+};
 function drawInto(box, id, label) {
   if (box.dataset.art === id && box.firstChild) { box.setAttribute('aria-label', label); return box; }
+  const all = unpack(inks.get(id));
+  if (all.some(s => s.size === BUCKET)) {
+    const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
+    c.width = c.height = 1000; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1000, 1000);
+    for (const s of all) stamp(ctx, s);
+    box.replaceChildren(c); box.dataset.art = id; box.setAttribute('role', 'img'); box.setAttribute('aria-label', label);
+    return box;
+  }
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 1000 1000'); svg.setAttribute('aria-hidden', 'true');
-  for (const s of unpack(inks.get(id))) {
+  for (const s of all) {
     const path = document.createElementNS(NS, 'path');
     for (const [k, v] of Object.entries({ d: pathOf(s.points), fill: 'none', stroke: COLORS[s.color][1], 'stroke-width': SIZES[s.size], 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) path.setAttribute(k, v);
     svg.append(path);
@@ -47,10 +84,9 @@ function drawInto(box, id, label) {
 }
 
 // ---- The drawing pad ----
-const board = $('pad'), pen = board.getContext('2d'), finished = document.createElement('canvas'), under = finished.getContext('2d');
+const board = $('pad'), pen = board.getContext('2d'), finished = document.createElement('canvas'), under = finished.getContext('2d', { willReadFrequently: true });
 finished.width = finished.height = 1000;
-let turn = '', strokes = [], undone = [], stroke = null, finger = null, color = 0, size = 1, erasing = false, painting = false;
-const stamp = (ctx, s) => { ctx.strokeStyle = COLORS[s.color][1]; ctx.lineWidth = SIZES[s.size]; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(new Path2D(pathOf(s.points))); };
+let turn = '', strokes = [], undone = [], stroke = null, finger = null, color = 0, size = 1, erasing = false, filling = false, painting = false;
 function paint() { painting = false; pen.drawImage(finished, 0, 0); if (stroke) stamp(pen, stroke); }
 const repaint = () => { if (!painting) { painting = true; requestAnimationFrame(paint); } };
 function redraw() { under.fillStyle = '#fff'; under.fillRect(0, 0, 1000, 1000); for (const s of strokes) stamp(under, s); paint(); }
@@ -68,6 +104,7 @@ board.onpointerdown = e => {
   if (finger !== null || (e.pointerType === 'mouse' && e.button)) return;
   e.preventDefault();
   if (inkUsed() > Game.MOST_INK * 0.9) return showError('This page is full of ink. Undo or clear to keep drawing.');
+  if (filling) { strokes.push({ color, size: BUCKET, points: [spot(e)] }); stamp(under, strokes.at(-1)); undone = []; paint(); return changed(); }
   finger = e.pointerId; try { board.setPointerCapture(finger); } catch {}
   stroke = { color: erasing ? ERASER : color, size: erasing ? 3 : size, points: [spot(e)] };
   repaint();
@@ -88,8 +125,11 @@ board.ontouchstart = e => e.preventDefault();   // stops the magnifier and page 
 
 const tool = (label, pick, on) => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = () => { pick(); drawTools(); }; b.isOn = on; return b; };
 COLORS.slice(0, ERASER).forEach(([name, value], i) => { const b = tool(name, () => { color = i; erasing = false; }, () => !erasing && color === i); b.style.background = value; $('colors').append(b); });
-[['Thin pen', 7], ['Medium pen', 14], ['Thick pen', 24]].forEach(([name, dot], i) => { const b = tool(name, () => { size = i; erasing = false; }, () => !erasing && size === i), mark = el('i'); mark.style.width = mark.style.height = dot + 'px'; b.append(mark); $('sizes').append(b); });
-const eraser = tool('Eraser', () => { erasing = !erasing; }, () => erasing); eraser.textContent = 'Erase'; $('sizes').append(eraser);
+[['Thin pen', 7], ['Medium pen', 14], ['Thick pen', 24]].forEach(([name, dot], i) => { const b = tool(name, () => { size = i; erasing = filling = false; }, () => !erasing && !filling && size === i), mark = el('i'); mark.style.width = mark.style.height = dot + 'px'; b.append(mark); $('sizes').append(b); });
+const bucket = tool('Paint bucket', () => { filling = !filling; erasing = false; }, () => filling);
+bucket.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 4l8.5 8.5-7 7a2 2 0 0 1-2.8 0L3 13.800a2 2 0 0 1 0-2.800z"/><path d="M3.500 13h14.500" /><path d="M7.500 1.500L12 6"/><path d="M21 16.500c1 1.600 1.500 2.300 1.500 3.200a1.600 1.600 0 0 1-3.100 0c0-.900.600-1.600 1.600-3.200z" fill="currentColor"/></svg>';
+$('sizes').append(bucket);
+const eraser = tool('Eraser', () => { erasing = !erasing; filling = false; }, () => erasing); eraser.textContent = 'Erase'; $('sizes').append(eraser);
 const clear = el('button', 'Clear'); clear.type = 'button'; $('sizes').append(clear);
 clear.onclick = () => { if (!strokes.length) return; undone = strokes; strokes = []; redraw(); changed(); };
 function drawTools() { for (const b of document.querySelectorAll('#colors button, #sizes button')) if (b.isOn) b.setAttribute('aria-pressed', b.isOn()); }
@@ -143,7 +183,7 @@ function drawWork(s) {
   const t = s.task, key = `${s.gameId}/${s.round}/${s.step}`, waiting = s.players.filter(p => p.playing && !p.done);
   // A new turn: start with a clean page, or pick up where this phone left off if it was reloaded.
   if (turn !== key) {
-    turn = key; stroke = null; finger = null; undone = []; erasing = false; color = 0; size = 1;
+    turn = key; stroke = null; finger = null; undone = []; erasing = filling = false; color = 0; size = 1;
     const draft = store.get('sketchy-draft'), mine = draft?.turn === key;
     strokes = mine && draft.ink ? unpack(draft.ink) : [];
     $('text').value = mine && draft.text || '';
@@ -189,13 +229,15 @@ function drawStrip(box, s, book, pick) {
   }
   for (const b of box.querySelectorAll('[data-vote]')) { const on = s.myVote === b.dataset.vote; b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? 'Your vote ✓' : 'Vote'; }
 }
+$('skipVote').onclick = () => act('vote', { skip: true });
 $('strip').onclick = e => { const b = e.target.closest('[data-vote]'); if (b) act('vote', { id: b.dataset.vote }); };
 
 let turned = '';
 function drawReveal(s) {
   const { at, book } = s, key = `${s.round}/${at.book}/${at.page}`, mine = s.host === s.me || book.owner === s.me;
   if (turned !== key) { turned = key; scrollTo(0, 0); }
-  $('strip').hidden = !at.voting; $('said').hidden = $('picture').hidden = true;
+  $('strip').hidden = $('skipVote').hidden = !at.voting;
+  $('skipVote').textContent = s.myVote === 'skip' ? 'Vote skipped ✓' : 'Skip my vote'; $('skipVote').setAttribute('aria-pressed', s.myVote === 'skip'); $('said').hidden = $('picture').hidden = true;
   if (at.voting) {
     $('caption').textContent = 'Tap the best drawing.';
     drawStrip($('strip'), s, book, true);
@@ -275,7 +317,7 @@ function drawRules() {
   if (o.colors === false) r.worth('Colors', 'black pen only');
   if (o.rounds > 1) r.worth('Rounds', `${o.rounds}`);
   r.worth('Time to write', time(o.writing)); r.worth('Time to draw', time(o.drawing)); r.worth('Time to guess', time(o.guessing));
-  if (o.vote) { r.title('Scoring'); r.points([['Vote', 'pick the best drawing in each sketchbook. You can\'t pick your own.'], ['Points', 'each vote is worth 1. Most points wins.']]); }
+  if (o.vote) { r.title('Scoring'); r.points([['Vote', 'pick the best drawing in each sketchbook. You can\'t pick your own.'], ['Skip', 'no favorite? Tap Skip my vote. To everyone else, it looks like you voted.'], ['Points', 'each vote is worth 1. Most points wins.']]); }
   $('rulesBody').replaceChildren(...r.out);
 }
 $('openRules').onclick = () => { drawRules(); openPanel('rules'); };

@@ -13,8 +13,8 @@ const random = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const tidy = (text, longest) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, longest);
 const idea = () => IDEAS[random(IDEAS.length)];
-// A drawing is a list of strokes: color, size, then four letters for each point.
-const isInk = ink => typeof ink === 'string' && ink.length <= MOST_INK && /^[0-8][0-3](?:[\w-]{4})+(?: [0-8][0-3](?:[\w-]{4})+)*$/.test(ink);
+// A drawing is a list of strokes: color, size, then four letters for each point. Size 4 is the paint bucket.
+const isInk = ink => typeof ink === 'string' && ink.length <= MOST_INK && /^[0-8][0-4](?:[\w-]{4})+(?: [0-8][0-4](?:[\w-]{4})+)*$/.test(ink);
 
 function join(room, rawName) {
   const name = tidy(rawName, 16);
@@ -184,11 +184,13 @@ const actions = {
   },
   vote(room, me, body) {
     need(voting(room) && room.opts.vote, "Voting isn't open.");
+    const mine = room.votes[room.at.book][me.id] ||= {};
+    // Skipping counts as done. Everyone else just sees that this person has voted.
+    if (body.skip) { mine.skip = !mine.skip; mine.draw = null; return; }
     const page = room.books[room.at.book].pages.find(p => p.id === body.id);
     need(page?.kind === 'draw', 'Pick a drawing.');
     need(page.by !== me.id, "You can't vote for your own.");
-    const mine = room.votes[room.at.book][me.id] ||= {};
-    mine.draw = mine.draw === page.id ? null : page.id;
+    mine.draw = mine.draw === page.id ? null : page.id; mine.skip = false;
   },
   move(room, me, body) {
     hostOnly(room, me);
@@ -229,11 +231,11 @@ function view(room, me) {
     task, left: working(room) && room.deadline ? Math.max(0, room.deadline - Date.now()) : null,
     // Only the pages already turned are sent, so nobody can peek ahead.
     at: reveal ? { ...room.at, books: room.books.length, voting: voting(room), last: lastBook(room) && room.at.page === finalPage(room), closes: room.at.page === finalPage(room), more: moreRounds(room) } : null,
-    book: reveal ? show(room.books[room.at.book], room.at.page + 1) : null, myVote: myVotes?.draw || null,
+    book: reveal ? show(room.books[room.at.book], room.at.page + 1) : null, myVote: myVotes?.skip ? 'skip' : myVotes?.draw || null,
     books: over ? room.books.map(b => show(b)) : null, best: over && room.best ? { ...room.best, ink: undefined } : null, inks,
     players: room.players.map((p, i) => ({
       id: p.id, name: p.name, online: p.online, noPhone: false, score: scores[i], won: over && won && scores[i] === top,
-      playing: room.order.includes(p.id), done: working(room) ? !!room.sent[p.id] : voting(room) && !!room.votes[room.at.book][p.id]?.draw,
+      playing: room.order.includes(p.id), done: working(room) ? !!room.sent[p.id] : voting(room) && !!(room.votes[room.at.book][p.id]?.draw || room.votes[room.at.book][p.id]?.skip),
     })),
   };
 }
