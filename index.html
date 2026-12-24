@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#333b47">
-<title>Sketchy Business</title>
+<title>Sketchy Business: Free Draw and Guess Party Game</title>
 <meta name="author" content="Astrobytes">
 <meta name="description" content="Draw it, guess it, pass it on. Everyone draws and guesses at once on their own phone, then you watch each word go wrong.">
+<link rel="canonical" href="https://astro-bytes.github.io/sketchy-business/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sketchy Business", "url": "https://astro-bytes.github.io/sketchy-business/", "description": "Draw it, guess it, pass it on. Everyone draws and guesses at once on their own phone, then you watch each word go wrong.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "Astrobytes"}}</script>
+<meta property="og:url" content="https://astro-bytes.github.io/sketchy-business/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sketchy Business">
 <meta property="og:title" content="Sketchy Business">
@@ -33,10 +36,10 @@ h1{overflow-wrap:break-word}
 #ask b{display:block;font-size:22px;line-height:1.15;color:var(--gold)}
 #clock{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 #clock.low{background:var(--gold);color:var(--ink);border-radius:12px;padding:6px 10px}
-.paper{background:#fff;border-radius:16px;overflow:hidden;aspect-ratio:1;width:min(100%,calc(100dvh - 268px));min-width:220px;margin:0 auto;display:block}
+.paper{background:#fff;border-radius:16px;overflow:hidden;aspect-ratio:1;width:min(100%,calc(100dvh - 334px));min-width:220px;margin:0 auto;display:block}
 #pad.paper{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .paper svg,.paper canvas{display:block;width:100%;height:100%}
-#look{width:min(100%,calc(100dvh - 300px))}
+#look{width:min(100%,calc(100dvh - 366px))}
 #colors,#sizes{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
 #sizes{grid-template-columns:repeat(4,1fr) 1.4fr 1.4fr}
 #colors button,#sizes button{min-height:44px;padding:0;border-radius:12px;font-size:16px}
@@ -72,7 +75,7 @@ h1{overflow-wrap:break-word}
 .leaf[aria-pressed=true] .mark{background:var(--ink);color:#fff}
 #best{background:var(--gold);color:var(--ink);border-radius:20px;padding:12px;text-align:center;margin-bottom:10px}
 #best h2{margin:0 0 8px;font-size:20px}
-#best .paper{width:min(100%,calc(100dvh - 400px))}
+#best .paper{width:min(100%,calc(100dvh - 460px))}
 #best p{margin:8px 0 0;font-weight:700;overflow-wrap:anywhere}
 #bookList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
 #bookList h2{grid-column:1/-1;margin:4px 0 0}
@@ -107,6 +110,16 @@ h1{overflow-wrap:break-word}
       <button style="margin-top:16px">Create game</button>
     </form>
     <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
+    <details class="about">
+      <summary>About Sketchy Business</summary>
+      <div>
+      <p>Sketchy Business is a free draw and guess party game for 3 or more players. Everyone draws and guesses at once on their own phone.</p>
+      <h2>How it works</h2>
+      <ul><li>One person starts a game, and everyone else scans a QR code to join on their own phone. There's no app to install and no account.</li><li>Write a word, then pass the sketchbooks. Draw what you read, then guess what you see.</li><li>At the end, every phone plays back how each word changed.</li></ul>
+      <h2>Ways to play</h2>
+      <ul><li>Set the timers, how many drawings each word gets, and whether to vote for the best one.</li><li>Make it harder with no erasing or a black pen only.</li></ul>
+      </div>
+    </details>
     <footer>
       <a class="coffee" href="https://buymeacoffee.com/astrobytes" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</a>
       <p>Made by Astrobytes</p>
