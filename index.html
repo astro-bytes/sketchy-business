@@ -42,6 +42,7 @@ h1{overflow-wrap:break-word}
 #colors button,#sizes button{min-height:44px;padding:0;border-radius:12px;font-size:16px}
 #colors button{border:3px solid var(--main);outline:2px solid transparent;outline-offset:-2px}
 #colors button[aria-pressed=true]{box-shadow:none;outline:3px solid #fff;outline-offset:-1px}
+#sizes.pens{grid-template-columns:repeat(3,1fr)}
 #sizes i{display:inline-block;border-radius:50%;background:currentColor;vertical-align:middle}
 #sizes [aria-pressed=true]{box-shadow:none}
 .go{margin-top:8px;font-size:20px;min-height:54px;border-radius:18px}
@@ -55,13 +56,13 @@ h1{overflow-wrap:break-word}
 .card small{display:block;font-size:16px;font-weight:600;margin-bottom:4px}
 .card.alone{min-height:190px;display:grid;align-content:center;font-size:34px}
 .strip{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}
-.first{grid-column:1/-1;text-align:center;overflow-wrap:anywhere;line-height:1.2}
-.first small{display:block;font-size:15px;color:var(--soft)}
-.first b{font-size:22px;font-weight:900}
 .leaf{background:#fff;color:var(--ink);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:3px;line-height:1.2;text-align:center;overflow-wrap:anywhere;min-height:0;font-weight:600}
 .leaf .paper{width:100%;min-width:0;border-radius:8px;box-shadow:inset 0 0 0 1px #cfd5de;margin-bottom:3px}
 .leaf small{font-size:14px}
-.leaf>b{font-size:19px;font-weight:900;line-height:1.15;margin-bottom:4px}
+.words small,.words b{display:block}
+.words b{font-size:19px;font-weight:900;line-height:1.15;margin-bottom:4px}
+/* Line up the drawings in a row, even when one prompt is longer. */
+@supports(grid-template-rows:subgrid){.leaf{display:grid;grid-template-rows:subgrid;grid-row:span 5;row-gap:3px;align-items:start}#albumStrip .leaf{grid-row:span 4}.leaf .mark{align-self:end}}
 .leaf .mark{font-size:16px;font-weight:800;margin-top:auto;padding:7px 4px;border-radius:8px;background:var(--gold)}
 .leaf .own{background:none;font-size:14px;font-weight:600}
 .leaf[aria-pressed=true]{background:var(--gold);box-shadow:none}
@@ -190,7 +191,7 @@ h1{overflow-wrap:break-word}
   <h2>If you're hosting</h2>
   <ol>
     <li>Type your name and tap <b>Create game</b>.</li>
-    <li>Tap <b>Change setup</b> to pick the times, pages, rounds and voting. Everyone needs their own phone.</li>
+    <li>Tap <b>Change setup</b> to pick the times, drawings per word, rounds and voting. Everyone needs their own phone.</li>
     <li>Show people the QR code, or share the joining steps below.</li>
     <li>Tap <b>Players</b> to match the order to where people are sitting.</li>
     <li>Tap <b>Start game</b>.</li>
@@ -231,12 +232,16 @@ h1{overflow-wrap:break-word}
     <label for="writing">Seconds to write a word</label>
     <input id="writing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
     <div class="quick" data-for="writing"><button type="button">30</button><button type="button">60</button><button type="button" data-value="">No limit</button></div>
-    <label for="pages">Turns per round</label>
-    <select id="pages"><option value="0">Everyone gets a turn</option><option value="4">Up to 4</option><option value="6">Up to 6</option><option value="8">Up to 8</option><option value="10">Up to 10</option><option value="12">Up to 12</option></select>
-    <p style="margin:6px 0 0;color:var(--soft)">Fewer turns keeps a big group quick.</p>
+    <label for="least">Minimum drawings per word</label>
+    <select id="least"><option value="0">No minimum</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select>
+    <label for="pages">Maximum drawings per word</label>
+    <select id="pages"><option value="0">No maximum</option><option value="4">2</option><option value="6">3</option><option value="8">4</option><option value="10">5</option><option value="12">6</option></select>
+    <p id="turnsAbout" role="status" style="margin:8px 0 0;color:var(--gold);font-weight:700"></p>
     <label for="rounds">Rounds</label>
     <select id="rounds"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="vote"><span>Vote for the best drawing<small>One vote per sketchbook, worth a point. Turn it off to play just for fun</small></span></label>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="erase"><span>Allow erasing<small>Turn it off to remove Erase, Clear and Undo while drawing</small></span></label>
+    <label class="check"><input type="checkbox" id="manyColors"><span>Allow colors<small>Turn it off for black pen only</small></span></label>
+    <label class="check"><input type="checkbox" id="vote"><span>Vote for the best drawing<small>One vote per sketchbook, worth a point. Turn it off to play just for fun</small></span></label>
     <button class="gold" style="margin-top:14px">Use this setup</button>
   </form>
 </dialog>

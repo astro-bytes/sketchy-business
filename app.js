@@ -8,7 +8,7 @@ const APP = {
   key: 'sketchy', name: 'Sketchy Business', least: 3, ordered: true,
   invite: 'Join our game of Sketchy Business!',
   lastStep: 'Write a word when the game starts, and get ready to draw.',
-  describe: o => `Draw: ${time(o.drawing)}. Guess: ${time(o.guessing)}. ${o.pages ? `Up to ${o.pages} turns. ` : ''}${o.rounds > 1 ? `${o.rounds} rounds. ` : ''}${o.vote ? 'Vote for the best drawings.' : 'Just for fun.'}`,
+  describe: o => `Draw: ${time(o.drawing)}. Guess: ${time(o.guessing)}. ${o.least ? `At least ${o.least} drawings per word. ` : ''}${o.pages ? `At most ${o.pages / 2}. ` : ''}${o.rounds > 1 ? `${o.rounds} rounds. ` : ''}${o.erase === false ? 'No erasing. ' : ''}${o.colors === false ? 'Black pen only. ' : ''}${o.vote ? 'Vote for the best drawings.' : 'Just for fun.'}`,
   // Each phone only needs to be sent a drawing once.
   pack: (view, guest) => {
     const had = guest.inks ||= new Set(), inks = {};
@@ -98,13 +98,14 @@ function drawTools() { for (const b of document.querySelectorAll('#colors button
 let shown = null, ends = null, sentAt = 0;
 const working = s => s.phase === 'write' || s.phase === 'pass';
 const canUndo = s => {
-  if (working(s)) return !!s.task && (s.task.sent || (s.task.kind === 'draw' && (strokes.length > 0 || undone.length > 0)));
+  if (working(s)) return !!s.task && (s.task.sent || (s.task.kind === 'draw' && s.opts.erase !== false && (strokes.length > 0 || undone.length > 0)));
   return s.phase === 'reveal' && (s.host === s.me ? s.at.book > 0 || s.at.page > 0 : s.book.owner === s.me && s.at.page > 0);
 };
 $('undo').onclick = () => {
   const s = state;
   if (s.phase === 'reveal') return act('back');
   if (s.task?.sent) return act('takeBack');
+  if (s.opts.erase === false) return;
   if (strokes.length) strokes.pop(); else { strokes = undone; undone = []; }
   redraw(); changed();
 };
@@ -158,8 +159,10 @@ function drawWork(s) {
     return;
   }
   if (t.kind === 'word') ask.textContent = 'Write a word or phrase for people to draw.';
-  else if (t.kind === 'draw') ask.replaceChildren('Draw this. No letters or numbers!', el('b', t.from.text));
+  else if (t.kind === 'draw') ask.replaceChildren(s.opts.erase === false ? 'No erasing, letters or numbers!' : 'Draw this. No letters or numbers!', el('b', t.from.text));
   else ask.textContent = 'What is this? Write your best guess.';
+  $('colors').hidden = s.opts.colors === false;
+  eraser.hidden = clear.hidden = s.opts.erase === false; $('sizes').classList.toggle('pens', s.opts.erase === false);
   $('look').hidden = t.kind !== 'guess'; $('idea').hidden = t.kind !== 'word';
   if (t.kind === 'guess') drawInto($('look'), t.from.id, 'The drawing to guess');
   $('text').placeholder = t.kind === 'word' ? 'Word or phrase' : 'Your guess'; $('text').setAttribute('aria-label', $('text').placeholder);
@@ -169,18 +172,16 @@ function drawWork(s) {
 const by = (s, page) => !page.by ? 'The app' : page.by === s.me ? 'You' : page.name;
 const owns = (s, book) => book.owner === s.me ? 'Your sketchbook' : `${book.name}'s sketchbook`;
 
-// A whole sketchbook at a glance: the first word, then each drawing with the guess it got. With `pick`, drawings can be voted for.
+// A whole sketchbook at a glance. Each card has the prompt, the drawing and the guess it got. With `pick`, drawings can be voted for.
 function drawStrip(box, s, book, pick) {
   const key = `${book.owner}/${s.round}/${book.pages.map(p => p.id).join()}/${pick ? 1 : 0}`;
   if (box.dataset.key !== key) {
     box.dataset.key = key;
-    const [word] = book.pages, first = el('div', null, 'first');
-    first.append(el('small', `${by(s, word)} wrote`), el('b', word.text));
-    box.replaceChildren(first, ...book.pages.flatMap((p, i) => {
+    const words = (label, text) => { const e = el('span', null, 'words'); e.append(el('small', label), el('b', text)); return e; };
+    box.replaceChildren(...book.pages.flatMap((p, i) => {
       if (p.kind !== 'draw') return [];
       const guess = book.pages[i + 1], votable = pick && p.by !== s.me, leaf = el(votable ? 'button' : 'div', null, 'leaf');
-      leaf.append(el('small', `${by(s, p)} drew`), drawInto(el('span', null, 'paper'), p.id, `Drawing by ${by(s, p)}`));
-      if (guess) leaf.append(el('small', `${by(s, guess)} guessed`), el('b', guess.text));
+      leaf.append(words('Prompt', book.pages[i - 1].text), el('small', `${by(s, p)} drew`), drawInto(el('span', null, 'paper'), p.id, `Drawing by ${by(s, p)}`), guess ? words(`${by(s, guess)} guessed`, guess.text) : words('No guess', ''));
       if (votable) { leaf.type = 'button'; leaf.dataset.vote = p.id; }
       if (pick) leaf.append(el('span', votable ? '' : 'Your drawing', votable ? 'mark' : 'mark own'));
       return [leaf];
@@ -259,7 +260,7 @@ function render() {
 
 // ---- Rules and setup ----
 function drawRules() {
-  const s = state, o = s.opts, r = ruleWriter(), count = s.count || s.players.length, turns = Game.stepsFor(count, o.pages);
+  const s = state, o = s.opts, r = ruleWriter(), count = s.count || s.players.length, turns = Game.stepsFor(count, o.pages, o.least);
   r.title('How it works');
   r.points([
     ['Write', 'a word or phrase in your own sketchbook.'],
@@ -269,24 +270,33 @@ function drawRules() {
     ['Reveal', 'watch every sketchbook play back, page by page.'],
   ]);
   r.title('This game');
-  if (count >= 3) r.worth('Turns per round', `${turns}`);
+  if (count >= 3) { r.worth('Drawings per word', `${turns / 2}`); r.worth('Turns per round', `${turns}`); }
+  if (o.erase === false) r.worth('Erasing', 'not allowed');
+  if (o.colors === false) r.worth('Colors', 'black pen only');
   if (o.rounds > 1) r.worth('Rounds', `${o.rounds}`);
   r.worth('Time to write', time(o.writing)); r.worth('Time to draw', time(o.drawing)); r.worth('Time to guess', time(o.guessing));
   if (o.vote) { r.title('Scoring'); r.points([['Vote', 'pick the best drawing in each sketchbook. You can\'t pick your own.'], ['Points', 'each vote is worth 1. Most points wins.']]); }
   $('rulesBody').replaceChildren(...r.out);
 }
 $('openRules').onclick = () => { drawRules(); openPanel('rules'); };
+// What the host's picks mean for the people here now.
+function aboutTurns() {
+  const n = state.players.length, pages = Number($('pages').value), least = Number($('least').value), turns = Game.stepsFor(n, pages, least);
+  $('turnsAbout').textContent = pages && least * 2 > pages ? "The minimum can't be more than the maximum." : n < 3 ? 'You need at least 3 players.'
+    : `With ${n} players: ${turns / 2} drawings per word, ${turns} turns.${turns > n ? ' Sketchbooks go around more than once.' : ''}`.replace('1 drawings', '1 drawing');
+}
+$('pages').onchange = $('least').onchange = aboutTurns;
 $('openSetup').onclick = () => {
   const o = state.opts;
   for (const k of ['drawing', 'guessing', 'writing']) $(k).value = o[k] || '';
-  $('pages').value = o.pages; $('rounds').value = o.rounds; $('vote').checked = o.vote;
+  $('pages').value = o.pages; $('least').value = o.least || 0; aboutTurns(); $('rounds').value = o.rounds; $('vote').checked = o.vote; $('erase').checked = o.erase !== false; $('manyColors').checked = o.colors !== false;
   openPanel('setup');
 };
 for (const box of document.querySelectorAll('.quick')) box.onclick = e => { const b = e.target.closest('button'); if (b) $(box.dataset.for).value = b.dataset.value ?? b.textContent; };
 $('setupForm').onsubmit = e => {
   e.preventDefault();
   const n = id => $(id).value.trim() === '' ? 0 : /^\d+$/.test($(id).value.trim()) ? Number($(id).value) || -1 : NaN;
-  if (act('setup', { drawing: n('drawing'), guessing: n('guessing'), writing: n('writing'), pages: Number($('pages').value), rounds: Number($('rounds').value), vote: $('vote').checked })) $('setup').close();
+  if (act('setup', { drawing: n('drawing'), guessing: n('guessing'), writing: n('writing'), pages: Number($('pages').value), least: Number($('least').value), rounds: Number($('rounds').value), vote: $('vote').checked, erase: $('erase').checked, colors: $('manyColors').checked })) $('setup').close();
 };
 
 boot();

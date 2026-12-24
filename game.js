@@ -3,7 +3,7 @@ const Game = (() => {
 const LEAST = 3, LONGEST = 60, MOST_INK = 60000;
 const GRACE = 2500;      // after time runs out, how long to wait for phones to send what they have
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-const DEFAULTS = { writing: 60, drawing: 60, guessing: 30, pages: 0, rounds: 1, vote: true };
+const DEFAULTS = { writing: 60, drawing: 60, guessing: 30, pages: 0, least: 3, rounds: 1, vote: true, erase: true, colors: true };
 const IDEAS = ['Traffic jam', 'Sleepwalking', 'Snowball fight', 'Haunted house', 'Bad haircut', 'Pizza delivery', 'Roller coaster', 'Lost sock', 'Movie night', 'Tug of war', 'Hiccups', 'Treasure map', 'Alien picnic', 'Cat in a box', 'Burnt toast', 'Rain dance', 'Flat tire', 'Pillow fort', 'Bee sting', 'Dentist', 'Surprise party', 'Hot air balloon', 'Dog walker', 'Brain freeze', 'Sunburn', 'Robot chef', 'Stage fright', 'Bubble bath', 'Garden gnome', 'Long line', 'Leaky roof', 'Magic trick', 'Campfire story', 'Monday morning', 'Stolen lunch', 'Tight shoes', 'Dancing bear', 'Ice fishing', 'Car wash', 'Broken elevator', 'Karaoke', 'Grumpy grandpa', 'Yard sale', 'Shark attack', 'Photobomb', 'Midnight snack', 'Wedding cake', 'Lost in space', 'Tooth fairy', 'Piggyback ride'];
 
 class GameError extends Error {}
@@ -41,13 +41,15 @@ function create(name) {
 
 // ---- Passing ----
 // With an even number, everyone draws their own word first. With an odd number, the books are passed first.
-// Either way, the last page of a full pass is a guess.
-const stepsFor = (count, pages) => { const full = count - count % 2; return pages ? Math.min(full, pages) : full; };
-const steps = room => stepsFor(room.order.length, room.opts.pages);
+// Either way, the last page is a guess. In a small group, the books keep going around until each word has
+// been drawn at least `least` times. `pages` is the most turns, or 0 for no limit.
+const stepsFor = (count, pages, least) => { const turns = Math.max(count - count % 2, (least || 0) * 2); return pages ? Math.min(turns, pages) : turns; };
+const steps = room => stepsFor(room.order.length, room.opts.pages, room.opts.least);
 function bookFor(room, id) {
   const n = room.order.length, me = room.order.indexOf(id);
   if (me < 0) return null;
-  return room.step ? room.books[(me - room.step + (n % 2 ? 0 : 1) + n * 2) % n] : room.books[me];
+  const back = room.step ? room.step - (n % 2 ? 0 : 1) : 0;
+  return room.books[(((me - back) % n) + n) % n];
 }
 // Follows the last page that's really there, so a skipped turn never breaks the chain.
 const taskFor = book => !book.pages.length ? 'word' : book.pages.at(-1).kind === 'draw' ? 'guess' : 'draw';
@@ -128,9 +130,11 @@ const actions = {
   setup(room, me, body) {
     hostOnly(room, me);
     need(room.phase === 'lobby', "The setup can't change once the game starts.");
-    need([0, 4, 6, 8, 10, 12].includes(body.pages), 'Pick how many pages.');
+    need([0, 4, 6, 8, 10, 12].includes(body.pages), 'Pick the most drawings.');
+    need([0, 2, 3, 4, 5, 6, 8].includes(body.least), 'Pick the fewest drawings.');
+    need(!body.pages || body.least * 2 <= body.pages, "The minimum can't be more than the maximum.");
     need(Number.isInteger(body.rounds) && body.rounds >= 1 && body.rounds <= 5, 'Pick 1 to 5 rounds.');
-    room.opts = { writing: seconds(body.writing, 'to write'), drawing: seconds(body.drawing, 'to draw'), guessing: seconds(body.guessing, 'to guess'), pages: body.pages, rounds: body.rounds, vote: body.vote === true };
+    room.opts = { writing: seconds(body.writing, 'to write'), drawing: seconds(body.drawing, 'to draw'), guessing: seconds(body.guessing, 'to guess'), pages: body.pages, least: body.least, rounds: body.rounds, vote: body.vote === true, erase: body.erase !== false, colors: body.colors !== false };
   },
   start(room, me) {
     hostOnly(room, me);
