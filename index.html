@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#333b47">
+<title>Sketchy Business</title>
+<meta name="author" content="Astrobytes">
+<meta name="description" content="Draw it, guess it, pass it on. Everyone draws and guesses at once on their own phone, then you watch each word go wrong.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sketchy Business">
+<meta property="og:title" content="Sketchy Business">
+<meta property="og:description" content="Draw it, guess it, pass it on. Everyone draws and guesses at once on their own phone, then you watch each word go wrong.">
+<meta property="og:image" content="https://astro-bytes.github.io/sketchy-business/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pencil and a silly face in a sketchbook beside the words Sketchy Business">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sketchy Business">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--main:#333b47;--deep:#1f252e;--gold:#ffd23f;--ink:#1b2027;--soft:#d3dae4}
+h1{overflow-wrap:break-word}
+#addForm{display:none!important}
+#home h1{font-size:50px}
+#top{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:6px}
+#ask{flex:1;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+#ask b{display:block;font-size:22px;line-height:1.15;color:var(--gold)}
+#clock{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#clock.low{background:var(--gold);color:var(--ink);border-radius:12px;padding:6px 10px}
+.paper{background:#fff;border-radius:16px;overflow:hidden;aspect-ratio:1;width:min(100%,calc(100dvh - 268px));min-width:220px;margin:0 auto;display:block}
+#pad.paper{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.paper svg{display:block;width:100%;height:100%}
+#look{width:min(100%,calc(100dvh - 300px))}
+#colors,#sizes{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
+#sizes{grid-template-columns:repeat(3,1fr) 1.4fr 1.4fr}
+#colors button,#sizes button{min-height:44px;padding:0;border-radius:12px;font-size:16px}
+#colors button{border:3px solid var(--main);outline:2px solid transparent;outline-offset:-2px}
+#colors button[aria-pressed=true]{box-shadow:none;outline:3px solid #fff;outline-offset:-1px}
+#sizes i{display:inline-block;border-radius:50%;background:currentColor;vertical-align:middle}
+#sizes [aria-pressed=true]{box-shadow:none}
+.go{margin-top:8px;font-size:20px;min-height:54px;border-radius:18px}
+#words{display:flex;gap:10px;margin-top:8px}
+#words button{width:92px;flex:none}
+#wait{background:var(--deep);border-radius:20px;padding:20px 18px;text-align:center;font-size:18px}
+#wait h2{font-size:26px;margin:0 0 6px}
+#wait p{margin:0;overflow-wrap:anywhere}
+#caption{text-align:center;font-size:17px;line-height:1.3;min-height:24px;margin:0 0 8px;overflow-wrap:anywhere}
+.card{background:#fff;color:var(--ink);border-radius:16px;padding:14px;text-align:center;font-size:28px;font-weight:900;line-height:1.15;overflow-wrap:anywhere;margin-top:8px}
+.card small{display:block;font-size:16px;font-weight:600;margin-bottom:4px}
+.card.alone{min-height:190px;display:grid;align-content:center;font-size:34px}
+.strip{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}
+.leaf{background:#fff;color:var(--ink);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.25;font-weight:600;text-align:center;overflow-wrap:anywhere;min-height:0}
+.leaf .paper{width:100%;min-width:0;border-radius:8px}
+.leaf .text{flex:1;display:grid;place-content:center;font-size:20px;font-weight:900;line-height:1.15;min-height:70px;padding:4px}
+.leaf .mark{font-weight:800;margin-top:auto;padding:5px 4px;border-radius:8px;background:#e8ebf0;color:var(--ink)}
+.leaf[aria-pressed]{cursor:pointer}
+.leaf[aria-pressed=true]{background:var(--gold);box-shadow:none}
+.leaf[aria-pressed=true] .mark{background:var(--ink);color:#fff}
+#best{background:var(--gold);color:var(--ink);border-radius:20px;padding:12px;text-align:center;margin-bottom:10px}
+#best h2{margin:0 0 8px;font-size:20px}
+#best .paper{width:min(100%,calc(100dvh - 400px))}
+#best p{margin:8px 0 0;font-weight:700;overflow-wrap:anywhere}
+#bookList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+#bookList h2{grid-column:1/-1;margin:4px 0 0}
+#bookList button{overflow-wrap:anywhere;line-height:1.2}
+.quick{display:flex;gap:6px;margin-top:6px}
+.quick button{min-height:44px;font-size:16px;padding:0}
+@media(max-height:600px){#colors button,#sizes button{min-height:38px}.go{min-height:48px}}
+</style>
+</head>
+<body>
+<div id="offline" hidden><span id="offlineText" role="status"></span><button id="reconnect">Reconnect</button></div>
+<main>
+  <section id="home">
+    <h1>Sketchy Business</h1>
+    <p>Draw it, guess it, pass it on. Then see how wrong it all went.</p>
+    <button id="resume" class="gold" hidden>Resume your game</button>
+    <button id="rejoin" class="gold" hidden></button>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname">
+    <form id="joinForm">
+      <label for="joinCode">Game code</label>
+      <div class="row">
+        <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button class="gold">Join game</button>
+      </div>
+    </form>
+    <form id="createForm" class="box">
+      <h2 style="margin-top:0">Or start a new game</h2>
+      <p style="margin:0">You'll be the host and pick the setup next. You can play too. The game runs on this phone, so keep this page open.</p>
+      <button style="margin-top:16px">Create game</button>
+    </form>
+    <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
+    <footer>
+      <p>Made by Astrobytes</p>
+      <p>An unofficial game, not affiliated with Telestrations.</p>
+      <p>&copy; 2026 Astrobytes. All rights reserved.</p>
+      <nav aria-label="Legal"><a href="terms.html">Terms and Conditions</a><a href="privacy.html">Privacy Policy</a></nav>
+    </footer>
+  </section>
+
+  <section id="history" hidden>
+    <div class="bar"><button id="closeHistory" aria-label="Close past games">✕</button><h1>Past games</h1></div>
+    <div id="pastList"></div>
+    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone, in this browser. Up to 30 games are kept.</p>
+  </section>
+
+  <header id="bar" hidden>
+    <button id="leave" aria-label="Leave game">✕</button>
+    <h1 id="title"></h1>
+    <button id="undo">Undo</button>
+  </header>
+
+  <section id="lobby" hidden>
+    <div id="invite" class="box">
+      <div id="qr"></div>
+      <div><p>To join, scan this or go to <b id="addr"></b></p><div id="code"></div></div>
+    </div>
+    <div class="row"><button id="share">Share invite</button><button id="start" class="gold">Start game</button></div>
+    <p id="setupLine"></p>
+    <button id="openSetup" class="link">Change setup</button>
+    <p id="lobbyWait" style="margin-top:12px">Waiting for the host to start.</p>
+
+  </section>
+
+  <section id="game" hidden>
+    <div id="work">
+      <div id="top"><div id="ask"></div><div id="clock" role="timer"></div></div>
+      <div id="padBox">
+        <canvas id="pad" class="paper" width="1000" height="1000" role="img" aria-label="Drawing area"></canvas>
+        <div id="colors" role="group" aria-label="Color"></div>
+        <div id="sizes" role="group" aria-label="Pen"></div>
+        <button id="drawDone" class="gold go">Done</button>
+      </div>
+      <div id="textBox">
+        <div id="look" class="paper"></div>
+        <form id="words"><input id="text" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="gold">Done</button></form>
+        <button id="idea" class="link">Give me an idea</button>
+      </div>
+      <div id="wait"><h2 id="waitTitle"></h2><p id="waitText" role="status"></p></div>
+      <button id="close" class="link">Move on now</button>
+    </div>
+    <div id="reveal">
+      <p id="caption" role="status"></p>
+      <div id="picture" class="paper"></div>
+      <div id="said" class="card"></div>
+      <div id="strip" class="strip"></div>
+      <button id="next" class="gold go"></button>
+      <p id="nextWait" style="text-align:center;margin:8px 0 0;color:var(--soft)"></p>
+    </div>
+    <div id="final">
+      <div id="best"><h2>Favorite drawing</h2><div id="bestPicture" class="paper"></div><p id="bestText"></p></div>
+      <div id="bookList"></div>
+    </div>
+    <div id="endButtons" class="row"><button id="again" class="gold">Play again</button><button id="save">Save scores</button></div>
+  </section>
+
+  <section id="table" hidden>
+    <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
+    <ol id="players"></ol>
+    <p id="editHint" style="margin-top:10px" hidden>Sketchbooks pass down this list, then back to the top. Changes to the order count from the next round.</p>
+
+    <form id="addForm" hidden>
+      <label for="addName">Add someone without a phone</label>
+      <div class="row"><input id="addName" maxlength="16" autocomplete="off" placeholder="Their name"><button>Add</button></div>
+      <p style="margin-top:8px"></p>
+    </form>
+    <button id="done" class="gold" hidden>Done</button>
+    <div class="links">
+      <button id="edit" class="link">Players</button>
+      <button id="openSheet" class="link">Score sheet</button>
+      <button id="openRules" class="link">Rules</button>
+      <button class="link openHelp">Help</button>
+    </div>
+    <p id="gameCode">Join code <b></b></p>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="helpTitle">How to play</h1></div>
+  <h2>If you're hosting</h2>
+  <ol>
+    <li>Type your name and tap <b>Create game</b>.</li>
+    <li>Tap <b>Change setup</b> to pick the times, pages, rounds and voting. Everyone needs their own phone.</li>
+    <li>Show people the QR code, or share the joining steps below.</li>
+    <li>Tap <b>Players</b> to match the order to where people are sitting.</li>
+    <li>Tap <b>Start game</b>.</li>
+    <li>If someone is stuck or has left, tap <b>Move on now</b>. Unfinished pages go in as they are.</li>
+    <li>After the last page, turn the sketchbook pages for everyone. The owner of each sketchbook can turn its pages too.</li>
+  </ol>
+  <p>The game runs on your phone, so keep this page open and your phone charged. If it closes, open the site again and tap <b>Resume your game</b>.</p>
+  <h2>If you're joining</h2>
+  <ol>
+    <li>Get on the same Wi-Fi as the host.</li>
+    <li>Scan the host's QR code or open their link.</li>
+    <li>Type your name and tap <b>Join game</b>. If your phone asks about local network access, tap <b>Allow</b>.</li>
+  </ol>
+  <button id="shareSteps" class="gold">Share joining steps</button>
+  <h2>Playing</h2>
+  <ol>
+    <li>Write a word or phrase in your sketchbook.</li>
+    <li>Sketchbooks move to the next person after each turn. If you see words, draw them. If you see a drawing, guess what it is.</li>
+    <li>Tap <b>Done</b> when you finish. If time runs out, your page goes in as it is.</li>
+    <li>No letters or numbers in drawings!</li>
+    <li>Watch each sketchbook play back, then vote for your favorite drawing and guess if voting is on.</li>
+  </ol>
+  <p>Once you're in a game, tap <b>Rules</b> for a quick guide to the setup your host picked.</p>
+</dialog>
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="rulesTitle">Rules</h1></div>
+  <div id="rulesBody"></div>
+</dialog>
+<dialog id="setup" aria-labelledby="setupTitle">
+  <div class="bar"><button aria-label="Close without saving">✕</button><h1 id="setupTitle">Setup</h1></div>
+  <form id="setupForm">
+    <label for="drawing">Seconds to draw</label>
+    <input id="drawing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
+    <div class="quick" data-for="drawing"><button type="button">60</button><button type="button">90</button><button type="button" data-value="">No limit</button></div>
+    <label for="guessing">Seconds to guess</label>
+    <input id="guessing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
+    <div class="quick" data-for="guessing"><button type="button">30</button><button type="button">45</button><button type="button" data-value="">No limit</button></div>
+    <label for="writing">Seconds to write a word</label>
+    <input id="writing" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="No limit">
+    <div class="quick" data-for="writing"><button type="button">30</button><button type="button">60</button><button type="button" data-value="">No limit</button></div>
+    <label for="pages">Turns per round</label>
+    <select id="pages"><option value="0">Everyone gets a turn</option><option value="4">Up to 4</option><option value="6">Up to 6</option><option value="8">Up to 8</option><option value="10">Up to 10</option><option value="12">Up to 12</option></select>
+    <p style="margin:6px 0 0;color:var(--soft)">Fewer turns keeps a big group quick.</p>
+    <label for="rounds">Rounds</label>
+    <select id="rounds"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="vote"><span>Vote for favorites<small>Each vote is a point. Turn it off to play just for fun</small></span></label>
+    <button class="gold" style="margin-top:14px">Use this setup</button>
+  </form>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="sheetTitle">Score sheet</h1></div>
+  <table id="sheetTable"></table>
+
+</dialog>
+<dialog id="album" aria-labelledby="albumTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="albumTitle"></h1></div>
+  <div id="albumStrip" class="strip" style="margin-top:8px"></div>
+</dialog>
+<div id="err" role="alert" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
