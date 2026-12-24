@@ -55,11 +55,15 @@ h1{overflow-wrap:break-word}
 .card small{display:block;font-size:16px;font-weight:600;margin-bottom:4px}
 .card.alone{min-height:190px;display:grid;align-content:center;font-size:34px}
 .strip{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}
-.leaf{background:#fff;color:var(--ink);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.25;font-weight:600;text-align:center;overflow-wrap:anywhere;min-height:0}
-.leaf .paper{width:100%;min-width:0;border-radius:8px}
-.leaf .text{flex:1;display:grid;place-content:center;font-size:20px;font-weight:900;line-height:1.15;min-height:70px;padding:4px}
-.leaf .mark{font-weight:800;margin-top:auto;padding:5px 4px;border-radius:8px;background:#e8ebf0;color:var(--ink)}
-.leaf[aria-pressed]{cursor:pointer}
+.first{grid-column:1/-1;text-align:center;overflow-wrap:anywhere;line-height:1.2}
+.first small{display:block;font-size:15px;color:var(--soft)}
+.first b{font-size:22px;font-weight:900}
+.leaf{background:#fff;color:var(--ink);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:3px;line-height:1.2;text-align:center;overflow-wrap:anywhere;min-height:0;font-weight:600}
+.leaf .paper{width:100%;min-width:0;border-radius:8px;box-shadow:inset 0 0 0 1px #cfd5de;margin-bottom:3px}
+.leaf small{font-size:14px}
+.leaf>b{font-size:19px;font-weight:900;line-height:1.15;margin-bottom:4px}
+.leaf .mark{font-size:16px;font-weight:800;margin-top:auto;padding:7px 4px;border-radius:8px;background:var(--gold)}
+.leaf .own{background:none;font-size:14px;font-weight:600}
 .leaf[aria-pressed=true]{background:var(--gold);box-shadow:none}
 .leaf[aria-pressed=true] .mark{background:var(--ink);color:#fff}
 #best{background:var(--gold);color:var(--ink);border-radius:20px;padding:12px;text-align:center;margin-bottom:10px}
@@ -155,7 +159,7 @@ h1{overflow-wrap:break-word}
       <p id="nextWait" style="text-align:center;margin:8px 0 0;color:var(--soft)"></p>
     </div>
     <div id="final">
-      <div id="best"><h2>Favorite drawing</h2><div id="bestPicture" class="paper"></div><p id="bestText"></p></div>
+      <div id="best"><h2>Best drawing</h2><div id="bestPicture" class="paper"></div><p id="bestText"></p></div>
       <div id="bookList"></div>
     </div>
     <div id="endButtons" class="row"><button id="again" class="gold">Play again</button><button id="save">Save scores</button></div>
@@ -207,7 +211,7 @@ h1{overflow-wrap:break-word}
     <li>Sketchbooks move to the next person after each turn. If you see words, draw them. If you see a drawing, guess what it is.</li>
     <li>Tap <b>Done</b> when you finish. If time runs out, your page goes in as it is.</li>
     <li>No letters or numbers in drawings!</li>
-    <li>Watch each sketchbook play back, then vote for your favorite drawing and guess if voting is on.</li>
+    <li>Watch each sketchbook play back, then vote for the best drawing if voting is on.</li>
   </ol>
   <p>Once you're in a game, tap <b>Rules</b> for a quick guide to the setup your host picked.</p>
 </dialog>
@@ -232,7 +236,7 @@ h1{overflow-wrap:break-word}
     <p style="margin:6px 0 0;color:var(--soft)">Fewer turns keeps a big group quick.</p>
     <label for="rounds">Rounds</label>
     <select id="rounds"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="vote"><span>Vote for favorites<small>Each vote is a point. Turn it off to play just for fun</small></span></label>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="vote"><span>Vote for the best drawing<small>One vote per sketchbook, worth a point. Turn it off to play just for fun</small></span></label>
     <button class="gold" style="margin-top:14px">Use this setup</button>
   </form>
 </dialog>

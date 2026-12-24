@@ -230,7 +230,7 @@ function remember(view, fullGame, keep = false) {
   const entry = {
     id: view.gameId, saved: Date.now(), code: view.code, phase: view.phase, progress: view.progress,
     // Team games save a line for each team.
-    players: (view.sides || view.players).map(p => ({ name: p.name, score: p.score, me: !!p.id && p.id === view.me })), count: view.players.length, room: fullGame,
+    players: (view.sides || view.players).map(p => ({ name: p.name, score: p.score, won: !!p.won, me: !!p.id && p.id === view.me })), count: view.players.length, room: fullGame,
     kept: view.phase === 'over' && (keep || isKept(view.gameId)),
   };
   const older = pastGames().filter(g => g.id !== entry.id && inHistory(g));
@@ -249,8 +249,8 @@ function savedGame(code) {
 function drawHistory() {
   const games = pastGames().filter(inHistory);
   $('pastList').replaceChildren(...games.map(g => {
-    const over = g.phase === 'over', ranked = [...g.players].sort((a, b) => b.score - a.score);
-    const winners = ranked.filter(p => p.score === ranked[0].score).map(p => p.name);
+    const over = g.phase === 'over', ranked = [...g.players].sort((a, b) => APP.low ? (b.won || 0) - (a.won || 0) || a.score - b.score : b.score - a.score);
+    const winners = ranked.filter(p => APP.low ? p.won : p.score === ranked[0].score).map(p => p.name);
     const box = el('details', null, 'past'), head = el('summary', over ? `${winners.join(' and ')} ${winners.length > 1 ? 'tied' : 'won'}` : `Unfinished${g.progress ? `: ${g.progress}` : ''}`);
     const when = new Date(g.saved).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     head.append(el('small', `${when}, ${g.count || g.players.length} players${g.room ? ', you hosted' : ''}`));

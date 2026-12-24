@@ -105,7 +105,7 @@ const moreRounds = room => room.round < room.opts.rounds && room.players.length 
 
 function votesFor(room, upTo = room.books.length) {
   const count = {};
-  room.votes.slice(0, upTo).forEach(book => Object.values(book).forEach(v => { for (const id of [v.draw, v.guess]) if (id) count[id] = (count[id] || 0) + 1; }));
+  room.votes.slice(0, upTo).forEach(book => Object.values(book).forEach(v => { if (v.draw) count[v.draw] = (count[v.draw] || 0) + 1; }));
   return count;
 }
 function earned(room, id) {
@@ -181,10 +181,10 @@ const actions = {
   vote(room, me, body) {
     need(voting(room) && room.opts.vote, "Voting isn't open.");
     const page = room.books[room.at.book].pages.find(p => p.id === body.id);
-    need(page && page.kind !== 'word', 'Pick a drawing or a guess.');
+    need(page?.kind === 'draw', 'Pick a drawing.');
     need(page.by !== me.id, "You can't vote for your own.");
     const mine = room.votes[room.at.book][me.id] ||= {};
-    mine[page.kind] = mine[page.kind] === page.id ? null : page.id;
+    mine.draw = mine.draw === page.id ? null : page.id;
   },
   move(room, me, body) {
     hostOnly(room, me);
@@ -225,11 +225,11 @@ function view(room, me) {
     task, left: working(room) && room.deadline ? Math.max(0, room.deadline - Date.now()) : null,
     // Only the pages already turned are sent, so nobody can peek ahead.
     at: reveal ? { ...room.at, books: room.books.length, voting: voting(room), last: lastBook(room) && room.at.page === finalPage(room), closes: room.at.page === finalPage(room), more: moreRounds(room) } : null,
-    book: reveal ? show(room.books[room.at.book], room.at.page + 1) : null, votes: { draw: myVotes?.draw || null, guess: myVotes?.guess || null },
+    book: reveal ? show(room.books[room.at.book], room.at.page + 1) : null, myVote: myVotes?.draw || null,
     books: over ? room.books.map(b => show(b)) : null, best: over && room.best ? { ...room.best, ink: undefined } : null, inks,
     players: room.players.map((p, i) => ({
       id: p.id, name: p.name, online: p.online, noPhone: false, score: scores[i], won: over && won && scores[i] === top,
-      playing: room.order.includes(p.id), done: working(room) ? !!room.sent[p.id] : voting(room) && Object.values(room.votes[room.at.book][p.id] || {}).some(Boolean),
+      playing: room.order.includes(p.id), done: working(room) ? !!room.sent[p.id] : voting(room) && !!room.votes[room.at.book][p.id]?.draw,
     })),
   };
 }

@@ -8,7 +8,7 @@ const APP = {
   key: 'sketchy', name: 'Sketchy Business', least: 3, ordered: true,
   invite: 'Join our game of Sketchy Business!',
   lastStep: 'Write a word when the game starts, and get ready to draw.',
-  describe: o => `Draw: ${time(o.drawing)}. Guess: ${time(o.guessing)}. ${o.pages ? `Up to ${o.pages} turns. ` : ''}${o.rounds > 1 ? `${o.rounds} rounds. ` : ''}${o.vote ? 'Vote for favorites.' : 'Just for fun.'}`,
+  describe: o => `Draw: ${time(o.drawing)}. Guess: ${time(o.guessing)}. ${o.pages ? `Up to ${o.pages} turns. ` : ''}${o.rounds > 1 ? `${o.rounds} rounds. ` : ''}${o.vote ? 'Vote for the best drawings.' : 'Just for fun.'}`,
   // Each phone only needs to be sent a drawing once.
   pack: (view, guest) => {
     const had = guest.inks ||= new Set(), inks = {};
@@ -169,20 +169,24 @@ function drawWork(s) {
 const by = (s, page) => !page.by ? 'The app' : page.by === s.me ? 'You' : page.name;
 const owns = (s, book) => book.owner === s.me ? 'Your sketchbook' : `${book.name}'s sketchbook`;
 
-// Every page of a sketchbook. With `pick`, drawings and guesses can be voted for.
+// A whole sketchbook at a glance: the first word, then each drawing with the guess it got. With `pick`, drawings can be voted for.
 function drawStrip(box, s, book, pick) {
   const key = `${book.owner}/${s.round}/${book.pages.map(p => p.id).join()}/${pick ? 1 : 0}`;
   if (box.dataset.key !== key) {
     box.dataset.key = key;
-    box.replaceChildren(...book.pages.map(p => {
-      const votable = pick && p.kind !== 'word' && p.by !== s.me, leaf = el(votable ? 'button' : 'div', null, 'leaf');
-      if (p.kind === 'draw') leaf.append(drawInto(el('div', null, 'paper'), p.id, `Drawing by ${by(s, p)}`)); else leaf.append(el('span', p.text, 'text'));
-      leaf.append(el('span', `${by(s, p)} ${{ word: 'wrote', draw: 'drew', guess: 'guessed' }[p.kind]}`));
-      if (votable) { leaf.type = 'button'; leaf.dataset.vote = p.id; leaf.dataset.kind = p.kind; leaf.append(el('span', '', 'mark')); }
-      return leaf;
+    const [word] = book.pages, first = el('div', null, 'first');
+    first.append(el('small', `${by(s, word)} wrote`), el('b', word.text));
+    box.replaceChildren(first, ...book.pages.flatMap((p, i) => {
+      if (p.kind !== 'draw') return [];
+      const guess = book.pages[i + 1], votable = pick && p.by !== s.me, leaf = el(votable ? 'button' : 'div', null, 'leaf');
+      leaf.append(el('small', `${by(s, p)} drew`), drawInto(el('span', null, 'paper'), p.id, `Drawing by ${by(s, p)}`));
+      if (guess) leaf.append(el('small', `${by(s, guess)} guessed`), el('b', guess.text));
+      if (votable) { leaf.type = 'button'; leaf.dataset.vote = p.id; }
+      if (pick) leaf.append(el('span', votable ? '' : 'Your drawing', votable ? 'mark' : 'mark own'));
+      return [leaf];
     }));
   }
-  for (const b of box.querySelectorAll('[data-vote]')) { const on = s.votes[b.dataset.kind] === b.dataset.vote; b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? 'Your vote ✓' : 'Vote'; }
+  for (const b of box.querySelectorAll('[data-vote]')) { const on = s.myVote === b.dataset.vote; b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? 'Your vote ✓' : 'Vote'; }
 }
 $('strip').onclick = e => { const b = e.target.closest('[data-vote]'); if (b) act('vote', { id: b.dataset.vote }); };
 
@@ -192,7 +196,7 @@ function drawReveal(s) {
   if (turned !== key) { turned = key; scrollTo(0, 0); }
   $('strip').hidden = !at.voting; $('said').hidden = $('picture').hidden = true;
   if (at.voting) {
-    $('caption').textContent = 'Tap your favorite drawing and your favorite guess.';
+    $('caption').textContent = 'Tap the best drawing.';
     drawStrip($('strip'), s, book, true);
   } else {
     const page = book.pages.at(-1), before = book.pages.at(-2), picture = page.kind === 'draw' ? page : before?.kind === 'draw' ? before : null;
@@ -268,7 +272,7 @@ function drawRules() {
   if (count >= 3) r.worth('Turns per round', `${turns}`);
   if (o.rounds > 1) r.worth('Rounds', `${o.rounds}`);
   r.worth('Time to write', time(o.writing)); r.worth('Time to draw', time(o.drawing)); r.worth('Time to guess', time(o.guessing));
-  if (o.vote) { r.title('Scoring'); r.points([['Vote', 'pick one drawing and one guess from each sketchbook. You can\'t pick your own.'], ['Points', 'each vote is worth 1. Most points wins.']]); }
+  if (o.vote) { r.title('Scoring'); r.points([['Vote', 'pick the best drawing in each sketchbook. You can\'t pick your own.'], ['Points', 'each vote is worth 1. Most points wins.']]); }
   $('rulesBody').replaceChildren(...r.out);
 }
 $('openRules').onclick = () => { drawRules(); openPanel('rules'); };
