@@ -1,3 +1,4 @@
+const VERSION = '11, Dec 24, 2026';   // set when publishing
 // Rules, passing and votes. This runs on the host's phone, which is the only copy of the game that counts.
 const Game = (() => {
 const LEAST = 3, LONGEST = 60, MOST_INK = 60000;
@@ -22,7 +23,7 @@ function join(room, rawName) {
   const twin = room.players.find(p => same(p.name, name));
   // Someone whose phone lost its place can get back in by typing the same name.
   if (twin && !twin.online && twin.id !== room.host) { twin.token = newId(); return twin; }
-  need(!twin, 'Someone already has that name.');
+  need(!twin, `${twin?.name} is already playing. If that's you, close your other tab and try again. If not, pick another name.`);
   need(room.phase !== 'over', 'This game is over. Join the next one.');
   const player = { id: newId(), token: newId(), name, online: true, points: 0 };
   room.players.push(player);
