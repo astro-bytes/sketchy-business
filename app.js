@@ -6,6 +6,7 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 const time = n => n ? `${n} seconds` : 'no limit';
 const APP = {
   key: 'sketchy', name: 'Sketchy Business', least: 3, ordered: true,
+  note: "An unofficial game, not affiliated with Telestrations.",
   phonesOnly: true, seatNote: 'Sketchbooks pass in this order. Changes count from the next round.',
   invite: 'Join our game of Sketchy Business!',
   lastStep: 'Write a word when the game starts, and get ready to draw.',
@@ -276,7 +277,7 @@ function drawPlayers(s) {
     const li = el('li', null, `p${p.id === s.me ? ' me' : ''}${!editing && (p.done || p.won) ? ' done' : ''}`), who = el('div', null, 'who');
     const note = !p.online ? 'Offline' : p.won ? 'Winner!' : editing || s.phase === 'lobby' ? (p.id === s.host ? 'Host' : '') : working(s) ? !p.playing ? 'Next round' : p.done ? 'Done' : 'Working…' : voting && p.done ? 'Voted' : '';
     who.append(el('span', nameOf(s, p), 'n')); if (note) who.append(el('small', note));
-    li.append(who);
+    li.append(who); li.dataset.face = p.id;
     if (scored) li.append(el('b', p.score));
     if (editing) editButtons(li, s, p, i, s.players.length);
     return li;
