@@ -6,6 +6,7 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 const time = n => n ? `${n} seconds` : 'no limit';
 const APP = {
   key: 'sketchy', name: 'Sketchy Business', least: 3, ordered: true,
+  phonesOnly: true, seatNote: 'Sketchbooks pass in this order. Changes count from the next round.',
   invite: 'Join our game of Sketchy Business!',
   lastStep: 'Write a word when the game starts, and get ready to draw.',
   describe: o => `Draw: ${time(o.drawing)}. Guess: ${time(o.guessing)}. ${o.least ? `At least ${o.least} drawings per word. ` : ''}${o.pages ? `At most ${o.pages / 2}. ` : ''}${o.rounds > 1 ? `${o.rounds} rounds. ` : ''}${o.erase === false ? 'No erasing. ' : ''}${o.colors === false ? 'Black pen only. ' : ''}${o.vote ? 'Vote for the best drawings.' : 'Just for fun.'}`,

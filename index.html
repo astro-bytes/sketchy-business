@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sketchy Business">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../game-kit/v1/style.css">
 <style>
 :root{--main:#333b47;--deep:#1f252e;--gold:#ffd23f;--ink:#1b2027;--soft:#d3dae4}
 h1{overflow-wrap:break-word}
@@ -194,7 +194,7 @@ h1{overflow-wrap:break-word}
   <section id="table" hidden>
     <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
     <ol id="players"></ol>
-    <p id="editHint" style="margin-top:10px" hidden>Sketchbooks pass down this list, then back to the top. Changes to the order count from the next round.</p>
+    <p id="editHint" style="margin-top:10px" hidden></p>
 
     <form id="addForm" hidden>
       <label for="addName">Add someone without a phone</label>
@@ -281,11 +281,11 @@ h1{overflow-wrap:break-word}
 </dialog>
 <div id="err" role="alert" hidden></div>
 
-<script src="qrcode.js"></script>
-<script src="peerjs.min.js"></script>
+<script src="../game-kit/v1/qrcode.js"></script>
+<script src="../game-kit/v1/peerjs.min.js"></script>
 <script src="game.js"></script>
 <script>document.getElementById('version').textContent = VERSION;</script>
-<script src="core.js"></script>
+<script src="../game-kit/v1/core.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
